@@ -1,23 +1,23 @@
 # idf_boot_button_wake_test
 
-ESP-IDF standalone test project to validate USB remote wakeup behavior with `BOOT(GPIO0)`.
+BOOTボタン（GPIO0）によるUSBスリープ解除を、ESP-IDFだけで確認するためのプロジェクトです。Arduinoで使う場合は不要です。
 
-## Behavior
+## 動作
 
-- Initializes TinyUSB through `wake_init()`
-- Mirrors `main.c`-equivalent suspend/resume tracking via `wake_core` callbacks
-- On BOOT press, attempts `tud_remote_wakeup()` with the same gating/log policy:
-  - tries only when `mounted && suspended`
-  - even when `remote_wakeup_allowed=0`, still attempts and logs it
-- Periodically logs USB state and counters
+- `wake_init()` でTinyUSBを初期化します。
+- BOOTボタンを押すと、PCに接続済みでスリープ中の場合だけ解除を試みます。
+- PCが解除を許可していない場合（`remote_wakeup_allowed=0`）も試み、結果をログに出します。
+- USBの状態を定期的にログに出します。
 
-## Build / Flash
+## ビルドと書き込み
+
+リポジトリ直下で実行します。`/dev/cu.usbmodemXXXX` は、書き込み用の端子のポート名に置き換えてください。
 
 ```bash
 . ~/esp/esp-idf/export.sh
-cd idf_boot_button_wake_test  # このリポジトリの直下から
+cd idf_boot_button_wake_test
 idf.py set-target esp32s3
 idf.py -p /dev/cu.usbmodemXXXX flash monitor
 ```
 
-Use CH343P side for stable flashing, and OTG side for TinyUSB remote wake verification.
+書き込みにはUSB to Serial側の端子、スリープ解除の確認にはOTG側の端子を使います。
