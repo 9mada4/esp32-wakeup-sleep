@@ -15,7 +15,7 @@ ESP-IDF standalone test project to validate USB remote wakeup behavior with `BOO
 
 ```bash
 . ~/esp/esp-idf/export.sh
-cd /Users/ikunolab/Documents/Arduino/libraries/esp32-wakeup-sleep/idf_boot_button_wake_test
+cd idf_boot_button_wake_test  # このリポジトリの直下から
 idf.py set-target esp32s3
 idf.py -p /dev/cu.usbmodemXXXX flash monitor
 ```
