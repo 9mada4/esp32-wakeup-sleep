@@ -5,7 +5,7 @@ ESP32-S3をUSBマウスとしてPCに接続し、スリープを解除するArdu
 | サンプル | できること | 必要なもの |
 | - | - | - |
 | `minimal` | ボードのBOOTボタンでPCのスリープを解除 | ESP32-S3ボード |
-| `minimal_firebase_wake` | 外出先のiPhoneからPCのスリープを解除（VPN不要） | 上記に加えてWi-Fi、Firebaseのアカウント |
+| `minimal_firebase_wake` | 外出先のiPhoneやAIエージェントからPCのスリープを解除（VPN不要） | 上記に加えてWi-Fi、Firebaseのアカウント |
 
 まず `minimal` でスリープ解除を確認し、そのあとFirebase版に進んでください。
 
@@ -82,6 +82,8 @@ PCをスリープさせ、ボードのBOOTボタンを押します。PCが起き
 1. [Firebase版の設定](docs/firebase.md)：Firebaseの準備と、ESP32への書き込み
 2. [iPhoneのショートカットの設定](docs/ios-shortcut.md)：外出先から解除する操作の作成
 
+応用として、[AIエージェントからPCを起こす例](docs/ai-agent.md)もあります。
+
 ## うまくいかないとき
 
 | 症状 | 確認すること |
@@ -121,7 +123,7 @@ Firebase版の症状は [Firebase版の設定](docs/firebase.md#うまくいか�
 | - | - |
 | `src/` | ライブラリ本体 |
 | `examples/` | Arduinoのサンプル |
-| `docs/` | Firebase版とショートカットの設定手順 |
+| `docs/` | Firebase版、ショートカット、AIエージェントの設定手順 |
 | `idf_boot_button_wake_test/` | [ESP-IDF用の動作確認プロジェクト](idf_boot_button_wake_test/README.md)（Arduinoで使う場合は不要） |
 | `esp32-wakeup-sleep-arduino-min.zip` | Arduino IDE用の配布ファイル |
 
