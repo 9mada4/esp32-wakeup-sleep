@@ -1,75 +1,88 @@
 # iPhoneのショートカットの設定
 
-Firebaseの `/wake/request` を `true` に書き換えるショートカットを作ります。先に [Firebase版の設定](firebase.md) を終え、Firebase Consoleからスリープを解除できることを確認してください。
+Firebaseの `/wake/request` を `true` に書き換えるショートカットを作ります。使うのは、iPhoneに最初から入っている「ショートカット」アプリだけです。
 
-| 方法 | 必要なアプリ | 動作確認 |
-| - | - | - |
-| [A. Scriptableを使う](#a-scriptableを使う) | ショートカット、Scriptable | 確認済み |
-| [B. ショートカットだけで行う](#b-ショートカットだけで行う) | ショートカット | 手順全体では未確認 |
+先に [Firebase版の設定](firebase.md) を終え、Firebase Consoleからスリープを解除できることを確認してください。
 
-どちらの方法でも、次の値を使います。
+ショートカットは2つに分けます。
 
-| 表記 | 値 |
+| 名前 | 役割 |
 | - | - |
-| `YOUR_API` | FirebaseのAPIキー |
-| `YOUR_URL` | データベースのURL（末尾の `/` は付けない） |
-| `YOUR_EMAIL` | Firebaseに追加したユーザーのメールアドレス |
-| `YOUR_PASS` | そのユーザーのパスワード |
+| `wake-token` | APIキーやパスワードなど、4つの値を保存する |
+| `sleep wake` | `wake-token` から値を受け取り、Firebaseに書き込む |
 
-## A. Scriptableを使う
+値を分けておくと、`sleep wake` を人に見せたり共有したりしても、パスワードは含まれません。**`wake-token` は共有しないでください。**
 
-1. [Scriptable](https://apps.apple.com/jp/app/scriptable/id1405459188) をインストールし、`FireBase` という名前で次のスクリプトを作ります。
+## 1. wake-tokenを作る
 
-   ```javascript
-   const url = String(args.shortcutParameter || "").trim();
+1. 新しいショートカットを作り、名前を `wake-token` にします。
+2. `辞書` アクションを追加し、次の4つをテキストとして入力します。
 
-   const req = new Request(url);
-   req.method = "PUT";
-   req.headers = { "Content-Type": "application/json" };
-   req.body = "true";
+   | キー | 値 |
+   | - | - |
+   | `YOUR_API_KEY` | FirebaseのAPIキー |
+   | `YOUR_EMAIL` | Firebaseに追加したユーザーのメールアドレス |
+   | `YOUR_PASS` | そのユーザーのパスワード |
+   | `YOUR_URL` | データベースのURL（末尾の `/` は付けない） |
 
-   const body = await req.loadString();
-   Script.setShortcutOutput(body);
-   Script.complete();
-   ```
+   キーは表のとおりに入力し、右側の値だけを自分のものにします。
 
-2. iPhoneで[サンプルのショートカット](https://github.com/9mada4/esp32-wakeup-sleep/raw/main/examples/minimal_firebase_wake/sleep_wake_sample.shortcut)をダウンロードして開きます。
-3. `YOUR_API`、`YOUR_URL`、`YOUR_EMAIL`、`YOUR_PASS` を自分の値に置き換えます。
-4. 最後のScriptableのアクションで、手順1のスクリプトを選びます。
-5. PCをスリープさせ、ショートカットを実行します。10秒ほどでPCが起きれば成功です。
+3. `停止して出力` アクションを追加し、出力に `辞書` を指定します。
 
-<details><summary>ショートカットの中身</summary>
+## 2. sleep wakeを作る
 
-メールアドレスとパスワードでログインしてidTokenを取得し、書き込み先のURLを組み立ててScriptableに渡します。
+新しいショートカットを作り、名前を `sleep wake` にして、次の順にアクションを追加します。画像は英語表示の例です。
 
-| 1. 値の設定 | 2. ログイン | 3. 書き込み |
+### 値を受け取ってログインする
+
+1. `ショートカットを実行` で `wake-token` を選びます。
+2. `辞書の値を取得` を4つ追加し、`YOUR_API_KEY`、`YOUR_EMAIL`、`YOUR_PASS`、`YOUR_URL` の値を取り出します。4つとも、入力は手順1の `ショートカットの結果` にします。
+3. `URLの内容を取得` を追加し、次のように設定します。
+
+   | 項目 | 値 |
+   | - | - |
+   | URL | `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=` に続けて `YOUR_API_KEY` の値 |
+   | 方法 | `POST` |
+   | 本文を要求 | `JSON` |
+   | `email`（テキスト） | `YOUR_EMAIL` の値 |
+   | `password`（テキスト） | `YOUR_PASS` の値 |
+   | `returnSecureToken`（ブール値） | `true` |
+
+4. `辞書の値を取得` で、手順3の結果から `idToken` の値を取り出します。
+
+### trueを書き込む
+
+5. `テキスト` に、`YOUR_URL` の値、`/wake/request.json?auth=`、`idToken` の値を続けて入れます。
+6. **`URL` アクション**を追加し、手順5のテキストを入れます。このアクションを省くと、長いURLが途中で切れて `Permission denied` になります。
+7. もう一つ `テキスト` を追加し、`true` とだけ入力します。
+8. `URLの内容を取得` を追加し、次のように設定します。
+
+   | 項目 | 値 |
+   | - | - |
+   | URL | 手順6の `URL` |
+   | 方法 | `PUT` |
+   | 本文を要求 | `ファイル` |
+   | ファイル | 手順7のテキスト |
+
+| 手順1〜3 | 手順3〜6 | 手順6〜8 |
 | - | - | - |
-| ![値の設定](../fig/sc1.png) | ![ログイン](../fig/sc2.png) | ![書き込み](../fig/sc3.png) |
+| ![wake-tokenから値を取り出し、ログイン先のURLを組み立てる](../fig/sc1.png) | ![ログインしてidTokenを取り出し、書き込み先のURLを作る](../fig/sc2.png) | ![trueをPUTで書き込む](../fig/sc3.png) |
 
-</details>
+画像の `ID_TOKEN_LIST`、`ID_TOKEN`、`update_URL` は、前の手順の結果に付けた名前です。変えなくても動作は同じです。
 
-## B. ショートカットだけで行う
+## 3. 動作を確認する
 
-1. `URLの内容を取得` でログインします。
+1. ESP32のOTG用の端子をPCに接続し、PCをスリープさせます。
+2. `sleep wake` を実行します。初回は、通信や `wake-token` の実行の許可を求められたら許可します。
+3. 結果に `true` が表示され、10秒ほどでPCが起きれば成功です。
 
-   | 項目 | 値 |
-   | - | - |
-   | URL | `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=YOUR_API` |
-   | 方法 | POST |
-   | 本文（JSON） | `email`：`YOUR_EMAIL`、`password`：`YOUR_PASS`、`returnSecureToken`：`true`（ブール値） |
+## うまくいかないとき
 
-2. `辞書の値を取得` で、結果から `idToken` の値を取り出します。
-3. **`URL` アクション**に `YOUR_URL/wake.json?auth=` と入力し、続けて `idToken` の値を挿入します。`テキスト` アクションは使わないでください。
-4. もう一つ `URLの内容を取得` を追加して書き込みます。
+| 症状 | 確認すること |
+| - | - |
+| `Permission denied` | 手順6の `URL` アクションを通しているか、[データベースのルール](firebase.md#データベースのルール)が正しいか |
+| `Auth token is expired` など認証のエラー | 毎回手順1から実行しているか。idTokenは1時間で切れます |
+| ログインに失敗する | `wake-token` のAPIキー、メールアドレス、パスワードが正しいか |
+| `true` が返るのにPCが起きない | [Firebase版の「うまくいかないとき」](firebase.md#うまくいかないとき)を参照 |
 
-   | 項目 | 値 |
-   | - | - |
-   | URL | 手順3の `URL` |
-   | 方法 | PATCH |
-   | 本文（JSON） | `request`：`true`（ブール値） |
-
-## Permission deniedになるとき
-
-長いURLを `テキスト` アクションで作って `URLの内容を取得` に渡すと、送信前にURLの後ろが切れ、認証に失敗することがあります。`URL` アクション（青いリンクのアイコン）で組み立ててください。詳しくは[原因を調べた記事](https://note.com/s9ma/n/n531004e68c52)にまとめています。
-
-`URL` アクションを使っても失敗する場合は、[データベースのルール](firebase.md#データベースのルール)を確認してください。
+長いURLが切れる原因は、[調べた結果をまとめた記事](https://note.com/s9ma/n/n531004e68c52)で説明しています。
